@@ -41,9 +41,9 @@ class MainActivity : AppCompatActivity() {
     private var proxyPass = ""
 
     companion object {
-        // Pure Opera Mini Presto User-Agent so sites detect Opera Mini & serve ultra-lite pages
+        // Latest Android 14 + Modern Opera Mini User-Agent (No FB block / No XML error)
         private const val OPERA_MINI_UA =
-            "Opera/9.80 (Android; Opera Mini/78.0.2254/191.349; U; en) Presto/2.12.423 Version/12.16"
+            "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.6613.127 Mobile Safari/537.36 OPR/84.0.2254.73853"
         private const val TARGET_URL = "https://m.facebook.com"
     }
 
@@ -77,7 +77,7 @@ class MainActivity : AppCompatActivity() {
             userAgentString = OPERA_MINI_UA
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = false
+            databaseEnabled = true
             setGeolocationEnabled(false)
             allowFileAccess = false
             allowContentAccess = false
@@ -181,13 +181,14 @@ class MainActivity : AppCompatActivity() {
         val cleaned = rawCookieStr
             .removePrefix("Cookie:")
             .removePrefix("cookie:")
+            .replace("\n", "")
+            .replace("\r", "")
             .trim()
 
         val cm = CookieManager.getInstance()
         cm.removeAllCookies {
             val domains = listOf(
                 "https://m.facebook.com",
-                "https://mbasic.facebook.com",
                 "https://www.facebook.com"
             )
 
@@ -211,7 +212,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (count > 0) {
                     toast("Injected $count cookies → m.facebook.com")
-                    webView.loadUrl(TARGET_URL)
+                    webView.postDelayed({ webView.loadUrl(TARGET_URL) }, 300)
                 } else {
                     toast("Invalid cookie format!")
                 }
@@ -295,7 +296,6 @@ class MainActivity : AppCompatActivity() {
             .removePrefix("socks5://")
             .trim()
 
-        // Format: user:pass@ip:port
         if (clean.contains("@")) {
             val atParts = clean.split("@", limit = 2)
             val authParts = atParts[0].split(":", limit = 2)
@@ -308,7 +308,6 @@ class MainActivity : AppCompatActivity() {
             return null
         }
 
-        // Format: ip:port or ip:port:user:pass
         val parts = clean.split(":")
         return when {
             parts.size == 2 -> Triple("${parts[0]}:${parts[1]}", "", "")
